@@ -6,23 +6,76 @@
 <title>Visibility Kit | Carus MKT</title>
 <meta name="description" content="Descubra por que sua empresa não aparece bem no Google e aprenda a corrigir sozinho. Diagnóstico guiado, prioridades e materiais práticos por R$147/ano.">
 
-<!-- Meta Pixel Code -->
+<!-- ====== CONSENTIMENTO DE COOKIES (LGPD) + PIXEL DA META ======
+     O pixel so e carregado depois que a pessoa autoriza cookies de marketing.
+     Sem decisao registrada, nenhuma requisicao sai para a Meta. -->
 <script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '1293099076221725');
-fbq('track', 'PageView');
+(function(){
+  var PIXEL_ID = '1293099076221725';
+  var STORE_KEY = 'vk_consent_v1';
+
+  // localStorage pode lancar excecao em navegacao privada ou com cookies bloqueados.
+  // Nesses casos tratamos como "sem decisao", que e o estado mais conservador.
+  function ler(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); }
+    catch(e){ return null; }
+  }
+  function gravar(obj){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch(e){}
+  }
+
+  var VK = window.vkConsent = {
+    estado: ler(),
+    pixelCarregado: false
+  };
+
+  VK.permiteMarketing = function(){
+    return !!(VK.estado && VK.estado.marketing === true);
+  };
+
+  VK.carregarPixel = function(){
+    if (VK.pixelCarregado) { return; }
+    VK.pixelCarregado = true;
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('consent', 'grant');
+    fbq('init', PIXEL_ID);
+    fbq('track', 'PageView');
+  };
+
+  // Apaga os cookies que o pixel grava no proprio dominio.
+  function limparCookiesDaMeta(){
+    ['_fbp','_fbc'].forEach(function(nome){
+      document.cookie = nome + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+    });
+  }
+
+  VK.definir = function(marketing){
+    var antes = VK.permiteMarketing();
+    VK.estado = { marketing: !!marketing, v: 1, ts: new Date().toISOString() };
+    gravar(VK.estado);
+
+    if (marketing) {
+      VK.carregarPixel();
+    } else {
+      if (typeof fbq === 'function') { fbq('consent', 'revoke'); }
+      limparCookiesDaMeta();
+      // Se o pixel ja tinha sido carregado nesta visita, so o recarregamento
+      // da pagina garante que nenhum evento continue saindo.
+      if (antes) { location.reload(); return; }
+    }
+  };
+
+  if (VK.permiteMarketing()) { VK.carregarPixel(); }
+})();
 </script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1293099076221725&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
+<!-- ====== FIM DO BLOCO DE CONSENTIMENTO ====== -->
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -446,6 +499,96 @@ footer{background:var(--graphite);color:rgba(236,234,233,0.7);padding:52px 0 28p
 
 /* ---------- sticky mobile CTA ---------- */
 .sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--white);border-top:1px solid rgba(39,84,65,0.15);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 -12px 30px -18px rgba(0,0,0,0.25);}
+/* ---------- consentimento de cookies ---------- */
+.cookie-bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:90;
+  background:var(--cream);border-top:1px solid rgba(39,84,65,0.14);
+  box-shadow:0 -18px 40px -28px rgba(29,66,51,0.45);
+  padding:18px 24px calc(18px + env(safe-area-inset-bottom));
+}
+.cookie-bar[hidden]{display:none;}
+.cookie-bar-inner{
+  max-width:var(--maxw);margin:0 auto;
+  display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:space-between;
+}
+.cookie-bar p{font-size:0.88rem;line-height:1.55;color:var(--graphite);max-width:640px;margin:0;}
+.cookie-bar p a{color:var(--pine);font-weight:700;text-decoration:underline;text-underline-offset:2px;}
+.cookie-bar p a:hover{color:var(--pine-deep);}
+/* Os tres botoes tem exatamente a mesma caixa e a mesma tipografia.
+   Aceitar e rejeitar sao identicos tambem na cor, como pede a ANPD. */
+.cookie-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.cookie-btn{
+  font-family:'Manrope',sans-serif;font-weight:700;font-size:0.85rem;
+  padding:12px 20px;border-radius:100px;cursor:pointer;
+  border:1.5px solid var(--pine);background:var(--pine);color:var(--white);
+  transition:background .2s ease, color .2s ease, border-color .2s ease;
+  white-space:nowrap;
+}
+.cookie-btn:hover{background:var(--pine-deep);border-color:var(--pine-deep);}
+.cookie-btn.ghost{background:transparent;color:var(--pine-deep);}
+.cookie-btn.ghost:hover{background:rgba(39,84,65,0.08);color:var(--pine-deep);border-color:var(--pine);}
+
+.cookie-modal{
+  position:fixed;inset:0;z-index:100;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(29,66,51,0.42);
+}
+.cookie-modal[hidden]{display:none;}
+.cookie-panel{
+  background:var(--white);border-radius:var(--radius-md);
+  max-width:540px;width:100%;max-height:88vh;overflow-y:auto;
+  padding:28px;box-shadow:var(--shadow-soft);
+}
+.cookie-panel h2{font-family:'Playfair Display',serif;font-size:1.5rem;margin:0 0 8px;color:var(--pine-deep);}
+.cookie-panel .intro{font-size:0.88rem;line-height:1.55;color:var(--olive);margin:0 0 20px;}
+.cookie-group{
+  border:1px solid rgba(39,84,65,0.14);border-radius:var(--radius-sm);
+  padding:16px;margin-bottom:12px;
+}
+.cookie-group-head{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.cookie-group-head strong{font-size:0.96rem;color:var(--graphite);}
+.cookie-group p{font-size:0.82rem;line-height:1.5;color:var(--olive);margin:7px 0 0;}
+.cookie-fixed{font-size:0.78rem;font-weight:700;color:var(--pine);white-space:nowrap;}
+.cookie-switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0;}
+.cookie-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;}
+.cookie-track{
+  position:absolute;inset:0;border-radius:100px;background:var(--sage);
+  transition:background .2s ease;pointer-events:none;
+}
+.cookie-track::after{
+  content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;
+  border-radius:50%;background:var(--white);transition:transform .2s ease;
+}
+.cookie-switch input:checked + .cookie-track{background:var(--pine);}
+.cookie-switch input:checked + .cookie-track::after{transform:translateX(20px);}
+.cookie-switch input:focus-visible + .cookie-track{outline:2px solid var(--pine-deep);outline-offset:2px;}
+.cookie-panel-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;}
+.cookie-panel-actions .cookie-btn{flex:1 1 auto;}
+
+.footer-legal{
+  display:flex;gap:18px;flex-wrap:wrap;justify-content:center;
+  margin-top:18px;font-size:0.82rem;
+}
+.footer-legal a,.footer-legal button{
+  color:var(--sage-tint);opacity:0.8;text-decoration:underline;text-underline-offset:3px;
+  background:none;border:none;padding:0;cursor:pointer;
+  font-family:'Manrope',sans-serif;font-size:0.82rem;
+  transition:opacity .2s ease;
+}
+.footer-legal a:hover,.footer-legal button:hover{opacity:1;}
+
+@media(max-width:760px){
+  .cookie-bar{padding:15px 16px calc(15px + env(safe-area-inset-bottom));}
+  .cookie-bar-inner{gap:14px;}
+  .cookie-bar p{font-size:0.83rem;}
+  .cookie-actions{width:100%;}
+  .cookie-btn{flex:1 1 100%;text-align:center;}
+  .cookie-panel{padding:22px;}
+}
+/* Enquanto o banner estiver aberto a barra de compra sai de cena,
+   para as duas nao se empilharem no rodape do celular. */
+body.cookie-open .sticky-cta{display:none;}
+
 .sticky-cta .price{font-weight:800;color:var(--pine-deep);font-size:0.95rem;}
 .sticky-cta .price small{display:block;font-weight:600;color:var(--olive);font-size:0.68rem;}
 .sticky-cta .btn{padding:13px 20px;font-size:0.88rem;}
@@ -937,12 +1080,59 @@ footer{background:var(--graphite);color:rgba(236,234,233,0.7);padding:52px 0 28p
       </div>
     </div>
     <p class="footer-disclaimer">O Visibility Kit é um produto independente da Carus MKT e não é afiliado, patrocinado ou aprovado pelo Google. "Google", "Google Maps" e "Perfil da Empresa no Google" são marcas de propriedade da Google LLC, mencionadas aqui apenas para fins de referência e contexto do serviço oferecido.</p>
+    <div class="footer-legal">
+      <a href="https://carusmkt.com.br/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>
+      <button type="button" id="cookie-manage-link">Gerenciar cookies</button>
+    </div>
     <div class="footer-bottom">
       <span>© 2026 Carus MKT. Todos os direitos reservados.</span>
       <span>"O topo não aceita sorte. Aceita estratégia."</span>
     </div>
   </div>
 </footer>
+
+<!-- ============ CONSENTIMENTO DE COOKIES ============ -->
+<div class="cookie-bar" id="cookie-bar" role="region" aria-label="Aviso de cookies" hidden>
+  <div class="cookie-bar-inner">
+    <p>Utilizamos cookies necessários ao funcionamento do site e, mediante sua autorização, cookies de marketing para mensurar campanhas publicitárias. Consulte nossa <a href="https://carusmkt.com.br/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn" data-cookie="aceitar">Aceitar todos</button>
+      <button type="button" class="cookie-btn" data-cookie="rejeitar">Rejeitar opcionais</button>
+      <button type="button" class="cookie-btn ghost" data-cookie="gerenciar">Gerenciar cookies</button>
+    </div>
+  </div>
+</div>
+
+<div class="cookie-modal" id="cookie-modal" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title" hidden>
+  <div class="cookie-panel">
+    <h2 id="cookie-modal-title">Gerenciar cookies</h2>
+    <p class="intro">Escolha quais cookies podem ser usados nesta página. Você pode mudar essa decisão quando quiser, pelo link no rodapé.</p>
+
+    <div class="cookie-group">
+      <div class="cookie-group-head">
+        <strong>Necessários</strong>
+        <span class="cookie-fixed">Sempre ativos</span>
+      </div>
+      <p>Mantêm a página funcionando e guardam a sua escolha de cookies neste navegador. Sem eles o site não opera corretamente, por isso não podem ser desativados.</p>
+    </div>
+
+    <div class="cookie-group">
+      <div class="cookie-group-head">
+        <strong>Marketing</strong>
+        <label class="cookie-switch">
+          <input type="checkbox" id="cookie-marketing" aria-describedby="cookie-marketing-desc">
+          <span class="cookie-track"></span>
+        </label>
+      </div>
+      <p id="cookie-marketing-desc">Ativam o Pixel da Meta (Facebook e Instagram), que registra sua visita e seus cliques para medir o resultado dos nossos anúncios e exibir campanhas mais relevantes. Se ficar desativado, nenhum dado é enviado à Meta.</p>
+    </div>
+
+    <div class="cookie-panel-actions">
+      <button type="button" class="cookie-btn ghost" data-cookie="salvar">Salvar preferências</button>
+      <button type="button" class="cookie-btn" data-cookie="aceitar">Aceitar todos</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============ STICKY MOBILE CTA ============ -->
 <div class="sticky-cta">
@@ -988,6 +1178,71 @@ footer{background:var(--graphite);color:rgba(236,234,233,0.7);padding:52px 0 28p
       if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('in');
     });
   }, 4000);
+})();
+</script>
+
+<script>
+/* ---------- interface do consentimento de cookies ---------- */
+(function(){
+  var VK = window.vkConsent;
+  if (!VK) { return; }
+
+  var barra   = document.getElementById('cookie-bar');
+  var modal   = document.getElementById('cookie-modal');
+  var chave   = document.getElementById('cookie-marketing');
+  var noRodape= document.getElementById('cookie-manage-link');
+  if (!barra || !modal || !chave) { return; }
+
+  var focoAnterior = null;
+
+  function mostrarBarra(v){
+    barra.hidden = !v;
+    document.body.classList.toggle('cookie-open', v);
+  }
+
+  function abrirPainel(){
+    focoAnterior = document.activeElement;
+    chave.checked = VK.permiteMarketing();
+    modal.hidden = false;
+    chave.focus();
+  }
+
+  function fecharPainel(){
+    modal.hidden = true;
+    if (focoAnterior && focoAnterior.focus) { focoAnterior.focus(); }
+  }
+
+  function decidir(marketing){
+    mostrarBarra(false);
+    fecharPainel();
+    VK.definir(marketing); // pode recarregar a pagina, quando houver revogacao
+  }
+
+  document.addEventListener('click', function(e){
+    var alvo = e.target.closest('[data-cookie]');
+    if (!alvo) { return; }
+    var acao = alvo.getAttribute('data-cookie');
+    if (acao === 'aceitar')   { decidir(true); }
+    if (acao === 'rejeitar')  { decidir(false); }
+    if (acao === 'gerenciar') { abrirPainel(); }
+    if (acao === 'salvar')    { decidir(chave.checked); }
+  });
+
+  // Clique fora do painel fecha sem decidir nada.
+  modal.addEventListener('click', function(e){
+    if (e.target === modal) { fecharPainel(); }
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !modal.hidden) { fecharPainel(); }
+  });
+
+  if (noRodape) {
+    noRodape.addEventListener('click', abrirPainel);
+  }
+
+  // A barra so aparece para quem ainda nao decidiu nada.
+  if (!VK.estado) { mostrarBarra(true); }
 })();
 </script>
 
