@@ -50,9 +50,22 @@
   };
 
   // Apaga os cookies que o pixel grava no proprio dominio.
+  // Sem o atributo domain so se apaga cookie de host puro, e o fbevents grava
+  // o _fbp com domain explicito. Por isso tentamos o host, o host com ponto
+  // e cada nivel acima dele. Tentativas invalidas sao ignoradas pelo navegador.
   function limparCookiesDaMeta(){
+    var host = location.hostname;
+    var partes = host.split('.');
+    var dominios = [null, host, '.' + host];
+    for (var i = 1; i < partes.length - 1; i++) {
+      var d = partes.slice(i).join('.');
+      dominios.push(d, '.' + d);
+    }
     ['_fbp','_fbc'].forEach(function(nome){
-      document.cookie = nome + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      dominios.forEach(function(dom){
+        document.cookie = nome + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
+          + (dom ? '; domain=' + dom : '');
+      });
     });
   }
 
